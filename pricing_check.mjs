@@ -1,0 +1,14 @@
+import { chromium } from "/app/conversations/6b0d3d1acd6a0c69a2f898ac/tunerscloud/node_modules/playwright/index.mjs";
+const b = await chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox"] });
+const p = await (await b.newContext({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2 })).newPage();
+const errs = [];
+p.on("pageerror", (e) => errs.push(e.message.split("\n")[0]));
+await p.goto("http://127.0.0.1:4355/#/pricing", { waitUntil: "networkidle" });
+await p.waitForTimeout(900);
+const monthly = await p.evaluate(() => ({ prices: [...document.querySelectorAll(".price-amount")].map((e) => e.textContent.trim()), billed: [...document.querySelectorAll(".billed")].map((e) => e.textContent.trim()), badges: document.querySelectorAll(".off-badge").length }));
+await p.getByRole("button", { name: /Annual/ }).click();
+await p.waitForTimeout(700);
+const yearly = await p.evaluate(() => ({ prices: [...document.querySelectorAll(".price-amount")].map((e) => e.textContent.trim()), billed: [...document.querySelectorAll(".billed")].map((e) => e.textContent.trim()), was: [...document.querySelectorAll(".was")].map((e) => e.textContent.trim()), badges: [...document.querySelectorAll(".off-badge")].map((e) => e.textContent.trim()), popular: [...document.querySelectorAll(".pill")].map((e) => e.textContent.trim()), accentShadow: getComputedStyle(document.querySelector(".card-accent")).boxShadow.slice(0, 40) }));
+await p.screenshot({ path: "pricing-yearly.png" });
+console.log(JSON.stringify({ monthly, yearly, errs }));
+await b.close();
